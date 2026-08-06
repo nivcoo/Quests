@@ -1,5 +1,8 @@
 package com.leonardobishop.quests.bukkit;
 
+import com.leonardobishop.quests.bukkit.api.BukkitQuests;
+import com.leonardobishop.quests.bukkit.api.menu.QuestMenuPresentationService;
+import com.leonardobishop.quests.bukkit.api.menu.QuestMenuService;
 import com.leonardobishop.quests.bukkit.command.QuestsCommandSwitcher;
 import com.leonardobishop.quests.bukkit.config.BukkitQuestsConfig;
 import com.leonardobishop.quests.bukkit.config.BukkitQuestsLoader;
@@ -53,8 +56,12 @@ import com.leonardobishop.quests.bukkit.item.QuestItem;
 import com.leonardobishop.quests.bukkit.item.QuestItemRegistry;
 import com.leonardobishop.quests.bukkit.listener.PlayerJoinListener;
 import com.leonardobishop.quests.bukkit.listener.PlayerLeaveListener;
+import com.leonardobishop.quests.bukkit.listener.QuestMenuProviderListener;
 import com.leonardobishop.quests.bukkit.menu.MenuController;
 import com.leonardobishop.quests.bukkit.menu.itemstack.QItemStackRegistry;
+import com.leonardobishop.quests.bukkit.menu.provider.DefaultQuestMenuService;
+import com.leonardobishop.quests.bukkit.menu.provider.NativeQuestMenuPresentationService;
+import com.leonardobishop.quests.bukkit.menu.provider.NativeQuestMenuProvider;
 import com.leonardobishop.quests.bukkit.questcompleter.BukkitQuestCompleter;
 import com.leonardobishop.quests.bukkit.questcontroller.NormalQuestController;
 import com.leonardobishop.quests.bukkit.runnable.QuestsAutoSaveRunnable;
@@ -153,7 +160,6 @@ import com.leonardobishop.quests.common.config.QuestsConfig;
 import com.leonardobishop.quests.common.logger.QuestsLogger;
 import com.leonardobishop.quests.common.player.QPlayer;
 import com.leonardobishop.quests.common.player.QPlayerManager;
-import com.leonardobishop.quests.common.plugin.Quests;
 import com.leonardobishop.quests.common.quest.QuestCompleter;
 import com.leonardobishop.quests.common.quest.QuestManager;
 import com.leonardobishop.quests.common.questcontroller.QuestController;
@@ -172,6 +178,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -194,7 +201,7 @@ import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
 
-public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
+public class BukkitQuestsPlugin extends JavaPlugin implements BukkitQuests {
 
     private QuestsLogger questsLogger;
     private QuestManager questManager;
@@ -213,6 +220,8 @@ public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
     private QItemStackRegistry qItemStackRegistry;
     private QuestItemRegistry questItemRegistry;
     private MenuController menuController;
+    private DefaultQuestMenuService questMenuService;
+    private QuestMenuPresentationService questMenuPresentationService;
     private AbstractPlaceholderAPIHook placeholderAPIHook;
     private AbstractCMIHook cmiHook;
     private AbstractCoreProtectHook coreProtectHook;
@@ -379,7 +388,11 @@ public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
         this.menuController = new MenuController(this);
         this.questItemRegistry = new QuestItemRegistry();
         this.qItemStackRegistry = new QItemStackRegistry();
+        this.questMenuService = new DefaultQuestMenuService(new NativeQuestMenuProvider(this));
+        this.questMenuPresentationService = new NativeQuestMenuPresentationService(this);
         this.questCompleter = new BukkitQuestCompleter(this);
+
+        super.getServer().getServicesManager().register(BukkitQuests.class, this, this, ServicePriority.Normal);
 
         // Start metrics
         MetricsLite metrics = new MetricsLite(this, 3443);
@@ -409,6 +422,7 @@ public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
         super.getServer().getPluginManager().registerEvents(new PlayerJoinListener(this), this);
         super.getServer().getPluginManager().registerEvents(menuController, this);
         super.getServer().getPluginManager().registerEvents(new PlayerLeaveListener(this), this);
+        super.getServer().getPluginManager().registerEvents(new QuestMenuProviderListener(questMenuService), this);
 
         // Register task types after the server has fully started
         getScheduler().doSync(() -> {
@@ -625,6 +639,11 @@ public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
 
     @Override
     public void onDisable() {
+        super.getServer().getServicesManager().unregister(BukkitQuests.class, this);
+        if (questMenuService != null) {
+            questMenuService.close();
+        }
+
         if (!validConfiguration) return;
 
         for (TaskType taskType : getTaskTypeManager().getTaskTypes()) {
@@ -982,6 +1001,16 @@ public class BukkitQuestsPlugin extends JavaPlugin implements Quests {
 
     public MenuController getMenuController() {
         return menuController;
+    }
+
+    @Override
+    public QuestMenuService getQuestMenuService() {
+        return questMenuService;
+    }
+
+    @Override
+    public QuestMenuPresentationService getQuestMenuPresentationService() {
+        return questMenuPresentationService;
     }
 
     @NotNull

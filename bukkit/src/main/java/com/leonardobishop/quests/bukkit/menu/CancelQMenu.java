@@ -20,19 +20,25 @@ public class CancelQMenu extends QMenu {
 
     private final BukkitQuestsPlugin plugin;
     private final BukkitQuestsConfig config;
-    private final QMenu superMenu;
     private final Quest quest;
 
     public CancelQMenu(BukkitQuestsPlugin plugin, QMenu superMenu, QPlayer owner, Quest quest) {
+        this(plugin, owner, quest, superMenu == null
+                ? null
+                : () -> plugin.getMenuController().openMenu(owner.getPlayerUUID(), superMenu));
+    }
+
+    public CancelQMenu(BukkitQuestsPlugin plugin, QPlayer owner, Quest quest, Runnable returnToPrevious) {
         super(owner);
         this.plugin = plugin;
         this.config = (BukkitQuestsConfig) plugin.getQuestsConfig();
-        this.superMenu = superMenu;
         this.quest = quest;
 
         MenuElement questMenuElement = new QuestMenuElement(plugin, quest, this, true);
-        MenuElement confirmCancelMenuElement = new ConfirmCancelMenuElement(plugin, owner, quest, superMenu);
-        MenuElement abortCancelMenuElement = new AbortCancelMenuElement(plugin, owner, superMenu);
+        MenuElement confirmCancelMenuElement = ConfirmCancelMenuElement.withReturnAction(
+                plugin, owner, quest, returnToPrevious);
+        MenuElement abortCancelMenuElement = AbortCancelMenuElement.withReturnAction(
+                plugin, owner, returnToPrevious);
         MenuElement border = new CustomMenuElement(plugin, owner.getPlayerUUID(), config.getItem("gui.quest-cancel-background"));
 
         for (int i = 0; i < 27; i++) {

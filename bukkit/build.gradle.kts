@@ -71,6 +71,8 @@ repositories {
 dependencies {
     // Quests common module
     compileOnlyProject(":common")
+    // Public Bukkit API module
+    compileOnlyProject(":bukkit-api")
 
     // Paper
     compileOnlyServer("io.papermc.paper:paper-api:1.21.11-pre3-R0.1-SNAPSHOT")
@@ -118,7 +120,7 @@ dependencies {
     // Nexo
     compileOnlyPlugin("com.nexomc:nexo:1.1.0")
     // NuVotifier
-    compileOnlyPlugin("com.vexsoftware:NuVotifier:2.7.3")
+//    compileOnlyPlugin("com.vexsoftware:NuVotifier:2.7.3")
     // Oraxen
     compileOnlyPlugin("io.th0rgal:oraxen:1.175.0")
     // PlaceholderAPI
@@ -136,7 +138,7 @@ dependencies {
     // uSkyBlock TODO fix whenever repo is up
     //compileOnlyPlugin("ovh.uskyblock:uSkyBlock-API:2.8.9")
     // Vault
-    compileOnlyPlugin("com.github.MilkBowl:VaultAPI:1.7.1")
+    compileOnlyPlugin("com.github.MilkBowl:VaultAPI:1.7")
     // VotingPlugin
     compileOnlyPlugin("com.bencodez:votingplugin:6.18.4")
     // WildStacker
@@ -154,15 +156,24 @@ dependencies {
     // HikariCP
     implementation("com.zaxxer:HikariCP:7.0.2")
     // slf4j
+    implementation("org.slf4j:slf4j-api:2.0.17")
     implementation("org.slf4j:slf4j-nop:2.0.17")
     // hppc
     implementation("com.carrotsearch:hppc:0.10.0")
     // bungeecord-chat
     implementation("net.md-5:bungeecord-chat:1.21-R0.4") { isTransitive = false }
 
+    testImplementation(project(":bukkit-api"))
+    testImplementation("io.papermc.paper:paper-api:1.21.11-pre3-R0.1-SNAPSHOT")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+
     compileOnlyPlugin("com.sk89q.worldguard:worldguard-core:7.0.14")
     compileOnlyPlugin("com.sk89q.worldedit:worldedit-bukkit:7.3.13")
     compileOnlyPlugin("com.sk89q.worldedit:worldedit-core:7.3.13")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.shadowJar {

@@ -3,12 +3,8 @@ package com.leonardobishop.quests.bukkit.util;
 import com.leonardobishop.quests.bukkit.BukkitQuestsPlugin;
 import com.leonardobishop.quests.bukkit.config.BukkitQuestsConfig;
 import com.leonardobishop.quests.bukkit.menu.CategoryQMenu;
-import com.leonardobishop.quests.bukkit.menu.QuestQMenu;
-import com.leonardobishop.quests.bukkit.menu.QuestSortWrapper;
-import com.leonardobishop.quests.bukkit.menu.StartedQMenu;
 import com.leonardobishop.quests.common.player.QPlayer;
 import com.leonardobishop.quests.common.quest.Category;
-import com.leonardobishop.quests.common.quest.Quest;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -22,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class MenuUtils {
 
@@ -65,46 +60,23 @@ public class MenuUtils {
      * @param qPlayer player
      */
     public static void openMainMenu(BukkitQuestsPlugin plugin, QPlayer qPlayer) {
-        Player player = Bukkit.getPlayer(qPlayer.getPlayerUUID());
-        if (player == null) {
-            return;
-        }
-
-        if (plugin.getQuestsConfig().getBoolean("options.categories-enabled")) {
-            CategoryQMenu categoryQMenu = new CategoryQMenu(plugin, qPlayer);
-            plugin.getMenuController().openMenu(player, categoryQMenu);
-        } else {
-            List<Quest> quests = new ArrayList<>();
-            for (Map.Entry<String, Quest> entry : plugin.getQuestManager().getQuestMap().entrySet()) {
-                quests.add(entry.getValue());
-            }
-            Collections.sort(quests);
-            QuestQMenu questQMenu = new QuestQMenu(plugin, qPlayer, quests, null, null);
-            plugin.getMenuController().openMenu(player, questQMenu);
-        }
-//        } else {
-//            DailyQMenu dailyQMenu = new DailyQMenu(plugin, this);
-//            dailyQMenu.populate();
-//            plugin.getMenuController().openMenu(player, dailyQMenu, 1);
-//        }
+        plugin.getQuestMenuService().openMain(qPlayer);
     }
 
-    public static void openQuestCategory(BukkitQuestsPlugin plugin, QPlayer qPlayer, Category category, CategoryQMenu superMenu) {
-        Player player = Bukkit.getPlayer(qPlayer.getPlayerUUID());
-        if (player == null) {
-            return;
-        }
+    public static void openQuestCategory(BukkitQuestsPlugin plugin, QPlayer qPlayer, Category category) {
+        plugin.getQuestMenuService().openCategory(qPlayer, category);
+    }
 
-        List<Quest> quests = new ArrayList<>();
-        for (String questid : category.getRegisteredQuestIds()) {
-            Quest quest = plugin.getQuestManager().getQuestById(questid);
-            if (quest != null) {
-                quests.add(quest);
-            }
-        }
-        Collections.sort(quests);
-        QuestQMenu questQMenu = new QuestQMenu(plugin, qPlayer, quests, category, superMenu);
-        plugin.getMenuController().openMenu(player, questQMenu);
+    /**
+     * @deprecated the native parent menu is now represented by an owner-safe return action
+     */
+    @Deprecated
+    public static void openQuestCategory(BukkitQuestsPlugin plugin, QPlayer qPlayer, Category category,
+                                         @Nullable CategoryQMenu superMenu) {
+        Runnable returnToPrevious = superMenu == null
+                ? null
+                : () -> plugin.getMenuController().openMenu(qPlayer.getPlayerUUID(), superMenu);
+        plugin.getQuestMenuService().openCategory(qPlayer, category, returnToPrevious);
     }
 
     /**
@@ -113,20 +85,7 @@ public class MenuUtils {
      * @param qPlayer player
      */
     public static void openStartedQuests(BukkitQuestsPlugin plugin, QPlayer qPlayer) {
-        Player player = Bukkit.getPlayer(qPlayer.getPlayerUUID());
-        if (player == null) {
-            return;
-        }
-
-        List<QuestSortWrapper> quests = new ArrayList<>();
-        for (Map.Entry<String, Quest> entry : plugin.getQuestManager().getQuestMap().entrySet()) {
-            quests.add(new QuestSortWrapper(plugin, entry.getValue()));
-        }
-        Collections.sort(quests);
-
-        StartedQMenu startedQMenu = new StartedQMenu(plugin, qPlayer, quests.stream().map(QuestSortWrapper::getQuest).collect(Collectors.toList()));
-
-        plugin.getMenuController().openMenu(player, startedQMenu);
+        plugin.getQuestMenuService().openStarted(qPlayer);
     }
 
     public static ClickType getClickType(BukkitQuestsConfig config, String path, String def) {

@@ -14,12 +14,24 @@ public class AbortCancelMenuElement extends MenuElement {
 
     private final BukkitQuestsPlugin plugin;
     private final QPlayer owner;
-    private final QMenu returnMenu;
+    private final Runnable returnToPrevious;
 
     public AbortCancelMenuElement(BukkitQuestsPlugin plugin, QPlayer owner, QMenu returnMenu) {
+        this(plugin, owner, returnMenu == null
+                ? null
+                : () -> plugin.getMenuController().openMenu(owner.getPlayerUUID(), returnMenu), true);
+    }
+
+    public static AbortCancelMenuElement withReturnAction(BukkitQuestsPlugin plugin, QPlayer owner,
+                                                          Runnable returnToPrevious) {
+        return new AbortCancelMenuElement(plugin, owner, returnToPrevious, true);
+    }
+
+    private AbortCancelMenuElement(BukkitQuestsPlugin plugin, QPlayer owner, Runnable returnToPrevious,
+                                   boolean ignored) {
         this.plugin = plugin;
         this.owner = owner;
-        this.returnMenu = returnMenu;
+        this.returnToPrevious = returnToPrevious;
     }
 
     @Override
@@ -30,8 +42,8 @@ public class AbortCancelMenuElement extends MenuElement {
     @Override
     public ClickResult handleClick(Player whoClicked, ClickType clickType) {
         if (clickType == ClickType.LEFT) {
-            if (returnMenu != null) {
-                plugin.getMenuController().openMenu(owner.getPlayerUUID(), returnMenu);
+            if (returnToPrevious != null) {
+                returnToPrevious.run();
             } else {
                 return ClickResult.CLOSE_MENU;
             }

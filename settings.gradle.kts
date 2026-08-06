@@ -14,4 +14,4 @@ pluginManagement {
 }
 
 rootProject.name = "quests"
-include("common", "bukkit")
+include("common", "bukkit-api", "bukkit")

@@ -40,7 +40,7 @@ public class CategoryCommandHandler implements CommandHandler {
             } else if (category.isPermissionRequired() && !player.hasPermission("quests.category." + category.getId())) {
                 Messages.COMMAND_QUEST_ADMIN_CATEGORY_PERMISSION.send(sender, "{player}", player.getName(), "{category}", category.getId());
             } else {
-                MenuUtils.openQuestCategory(plugin, qPlayer, category, null);
+                MenuUtils.openQuestCategory(plugin, qPlayer, category);
                 Messages.COMMAND_QUEST_OPENCATEGORY_ADMIN_SUCCESS.send(sender,
                         "{player}", player.getName(),
                         "{category}", category.getId());

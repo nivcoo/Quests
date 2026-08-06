@@ -16,13 +16,25 @@ public class ConfirmCancelMenuElement extends MenuElement {
     private final BukkitQuestsPlugin plugin;
     private final QPlayer owner;
     private final Quest quest;
-    private final QMenu returnMenu;
+    private final Runnable returnToPrevious;
 
     public ConfirmCancelMenuElement(BukkitQuestsPlugin plugin, QPlayer owner, Quest quest, QMenu returnMenu) {
+        this(plugin, owner, quest, returnMenu == null
+                ? null
+                : () -> plugin.getMenuController().openMenu(owner.getPlayerUUID(), returnMenu), true);
+    }
+
+    public static ConfirmCancelMenuElement withReturnAction(BukkitQuestsPlugin plugin, QPlayer owner, Quest quest,
+                                                            Runnable returnToPrevious) {
+        return new ConfirmCancelMenuElement(plugin, owner, quest, returnToPrevious, true);
+    }
+
+    private ConfirmCancelMenuElement(BukkitQuestsPlugin plugin, QPlayer owner, Quest quest,
+                                     Runnable returnToPrevious, boolean ignored) {
         this.plugin = plugin;
         this.owner = owner;
         this.quest = quest;
-        this.returnMenu = returnMenu;
+        this.returnToPrevious = returnToPrevious;
     }
 
     @Override
@@ -34,8 +46,8 @@ public class ConfirmCancelMenuElement extends MenuElement {
     public ClickResult handleClick(Player whoClicked, ClickType clickType) {
         if (clickType == ClickType.LEFT) {
             if (owner.cancelQuest(quest)) {
-                if (returnMenu != null) {
-                    plugin.getMenuController().openMenu(owner.getPlayerUUID(), returnMenu);
+                if (returnToPrevious != null) {
+                    returnToPrevious.run();
                 } else {
                     return ClickResult.CLOSE_MENU;
                 }

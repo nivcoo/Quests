@@ -37,15 +37,16 @@ public class CategoryQMenu extends PaginatedQMenu {
                 }
             }
             List<Quest> quests = new ArrayList<>();
-            for (String questid : category.getRegisteredQuestIds()) {
-                Quest quest = plugin.getQuestManager().getQuestById(questid);
+            for (String questId : category.getRegisteredQuestIds()) {
+                Quest quest = plugin.getQuestManager().getQuestById(questId);
                 if (quest != null) {
                     quests.add(quest);
                 }
             }
             Collections.sort(quests);
-            QuestQMenu questQMenu = new QuestQMenu(plugin, owner, quests, category, this);
-            MenuElement menuElement = new CategoryMenuElement(plugin, owner.getPlayerUUID(), category, questQMenu);
+            QuestQMenu questMenu = new QuestQMenu(plugin, owner, quests, category, this);
+            MenuElement menuElement = CategoryMenuElement.withReturnMenu(
+                    plugin, owner, category, questMenu, this);
             categoryMenuElements.add(menuElement);
         }
 

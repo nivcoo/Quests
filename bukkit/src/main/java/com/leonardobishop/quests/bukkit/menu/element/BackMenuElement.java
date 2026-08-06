@@ -19,14 +19,16 @@ public class BackMenuElement extends MenuElement {
 
     private final BukkitQuestsPlugin plugin;
     private final UUID player;
-    private final MenuController controller;
-    private final QMenu previousMenu;
+    private final Runnable returnToPrevious;
 
     public BackMenuElement(BukkitQuestsPlugin plugin, UUID player, MenuController controller, QMenu previousMenu) {
+        this(plugin, player, () -> controller.openMenu(player, previousMenu));
+    }
+
+    public BackMenuElement(BukkitQuestsPlugin plugin, UUID player, Runnable returnToPrevious) {
         this.plugin = plugin;
         this.player = player;
-        this.controller = controller;
-        this.previousMenu = previousMenu;
+        this.returnToPrevious = returnToPrevious;
     }
 
     @Override
@@ -36,14 +38,14 @@ public class BackMenuElement extends MenuElement {
 
     @Override
     public ClickResult handleClick(Player whoClicked, ClickType clickType) {
-        controller.openMenu(player, previousMenu);
+        returnToPrevious.run();
         return ClickResult.DO_NOTHING;
     }
-    
+
     public int getSlot() {
         return plugin.getQuestsConfig().getInt("gui.back-button.slot", 45);
     }
-    
+
     @Override
     public boolean isEnabled() {
         return plugin.getQuestsConfig().getBoolean("gui.back-button.enabled", true);

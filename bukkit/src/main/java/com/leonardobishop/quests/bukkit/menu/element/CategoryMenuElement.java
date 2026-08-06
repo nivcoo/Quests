@@ -2,9 +2,10 @@ package com.leonardobishop.quests.bukkit.menu.element;
 
 import com.leonardobishop.quests.bukkit.BukkitQuestsPlugin;
 import com.leonardobishop.quests.bukkit.menu.ClickResult;
+import com.leonardobishop.quests.bukkit.menu.QMenu;
 import com.leonardobishop.quests.bukkit.menu.QuestQMenu;
-import com.leonardobishop.quests.bukkit.util.MenuUtils;
 import com.leonardobishop.quests.bukkit.util.Messages;
+import com.leonardobishop.quests.common.player.QPlayer;
 import com.leonardobishop.quests.common.quest.Category;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -17,14 +18,30 @@ public class CategoryMenuElement extends MenuElement {
 
     private final BukkitQuestsPlugin plugin;
     private final UUID owner;
+    private final QPlayer qPlayer;
     private final Category category;
     private final QuestQMenu questMenu;
+    private final QMenu returnMenu;
+    private final boolean legacyDirect;
 
     public CategoryMenuElement(BukkitQuestsPlugin plugin, UUID owner, Category category, QuestQMenu questMenu) {
+        this(plugin, owner, questMenu.getOwner(), category, questMenu, null, true);
+    }
+
+    public static CategoryMenuElement withReturnMenu(BukkitQuestsPlugin plugin, QPlayer owner, Category category,
+                                                     QuestQMenu questMenu, QMenu returnMenu) {
+        return new CategoryMenuElement(plugin, owner.getPlayerUUID(), owner, category, questMenu, returnMenu, false);
+    }
+
+    private CategoryMenuElement(BukkitQuestsPlugin plugin, UUID owner, QPlayer qPlayer, Category category,
+                                QuestQMenu questMenu, QMenu returnMenu, boolean legacyDirect) {
         this.plugin = plugin;
         this.owner = owner;
+        this.qPlayer = qPlayer;
         this.category = category;
         this.questMenu = questMenu;
+        this.returnMenu = returnMenu;
+        this.legacyDirect = legacyDirect;
     }
 
     public UUID getOwner() {
@@ -37,11 +54,9 @@ public class CategoryMenuElement extends MenuElement {
 
     @Override
     public ItemStack asItemStack() {
-        Category category = plugin.getQuestManager().getCategoryById(questMenu.getCategoryName());
-        if (category != null) {
-            return MenuUtils.applyPlaceholders(plugin, owner, plugin.getQItemStackRegistry().getCategoryItemStack(category));
-        }
-        return null;
+        return plugin.getQuestMenuPresentationService()
+                .getCategoryPresentation(qPlayer, category)
+                .itemStack();
     }
 
     @Override
@@ -56,7 +71,12 @@ public class CategoryMenuElement extends MenuElement {
             return ClickResult.DO_NOTHING;
         }
 
-        plugin.getMenuController().openMenu(owner, questMenu);
+        if (legacyDirect) {
+            plugin.getMenuController().openMenu(owner, questMenu);
+        } else {
+            plugin.getQuestMenuService().openCategory(qPlayer, category,
+                    () -> plugin.getMenuController().openMenu(owner, returnMenu));
+        }
         return ClickResult.DO_NOTHING;
     }
 }

@@ -24,15 +24,28 @@ public class QuestQMenu extends PaginatedQMenu {
 
     private final String categoryName;
 
-    public QuestQMenu(BukkitQuestsPlugin plugin, QPlayer owner, List<Quest> quests, @Nullable Category category, CategoryQMenu categoryQMenu) {
+    public QuestQMenu(BukkitQuestsPlugin plugin, QPlayer owner, List<Quest> quests, @Nullable Category category,
+                      @Nullable CategoryQMenu categoryMenu) {
+        this(plugin, owner, quests, category, categoryMenu == null
+                ? null
+                : () -> plugin.getMenuController().openMenu(owner.getPlayerUUID(), categoryMenu), true);
+    }
+
+    public static QuestQMenu withReturnAction(BukkitQuestsPlugin plugin, QPlayer owner, List<Quest> quests,
+                                              @Nullable Category category, @Nullable Runnable returnToPrevious) {
+        return new QuestQMenu(plugin, owner, quests, category, returnToPrevious, true);
+    }
+
+    private QuestQMenu(BukkitQuestsPlugin plugin, QPlayer owner, List<Quest> quests, @Nullable Category category,
+                       @Nullable Runnable returnToPrevious, boolean ignored) {
         super(owner, Chat.legacyColor(guiName(plugin, category)),
                 plugin.getQuestsConfig().getBoolean("options.trim-gui-size.quests-menu"), 54, plugin);
 
         BukkitQuestsConfig config = (BukkitQuestsConfig) plugin.getQuestsConfig();
         this.categoryName = category != null ? category.getId() : null;
 
-        BackMenuElement backMenuElement = categoryQMenu != null
-                ? new BackMenuElement(plugin, owner.getPlayerUUID(), plugin.getMenuController(), categoryQMenu)
+        BackMenuElement backMenuElement = returnToPrevious != null
+                ? new BackMenuElement(plugin, owner.getPlayerUUID(), returnToPrevious)
                 : null;
 
         List<MenuElement> filteredQuests = new ArrayList<>();
